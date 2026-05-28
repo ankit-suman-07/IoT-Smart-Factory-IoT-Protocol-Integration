@@ -9,6 +9,13 @@ Run with:  python -m src.coap.server
 """
 
 import asyncio
+
+import sys
+
+if sys.platform.startswith("win"):
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+
 import json
 import logging
 import random
@@ -169,7 +176,11 @@ async def build_server() -> aiocoap.Context:
     # root.add_resource(['.well-known', 'core'],
     #                   resource.WKCResource(root.get_resources_as_linkheader))
 
-    context = await aiocoap.Context.create_server_context(root)
+    # context = await aiocoap.Context.create_server_context(root)
+    context = await aiocoap.Context.create_server_context(
+        root,
+        bind=("127.0.0.1", 5683)
+    )
     return context
 
 

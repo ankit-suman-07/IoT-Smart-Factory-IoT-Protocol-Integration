@@ -6,6 +6,7 @@ Complete all TODO sections. Do not modify the function signatures
 or the SensorReading dataclass — the tests depend on them.
 """
 
+from http import client
 import json
 import logging
 import random
@@ -75,7 +76,20 @@ class SmartFactoryPublisher:
              the tests only verify line1 LWT)
         """
         # TODO: implement this method
-        raise NotImplementedError
+        # raise NotImplementedError
+
+        client = mqtt.Client(client_id=CLIENT_ID, clean_session=False)
+        client.on_publish = self.on_publish
+        
+        client.will_set(
+            topic="factory/line1/status",
+            payload="offline",
+            qos=1,
+            retain=True,
+        )
+
+        return client
+    
 
     def connect(self) -> None:
         """
@@ -86,7 +100,23 @@ class SmartFactoryPublisher:
           - For each line, publish retained 'online' to factory/{line}/status (QoS 1)
         """
         # TODO: implement this method
-        raise NotImplementedError
+        # raise NotImplementedError
+
+        self._client = self._build_client()
+
+        self._client.connect(self.broker_host, self.broker_port)
+
+        self._client.loop_start()
+
+        time.sleep(1)
+
+        for line in LINES:
+            self._client.publish(
+                topic=f"factory/{line}/status",
+                payload="online",
+                qos=1,
+                retain=True,
+            )
 
     def disconnect(self) -> None:
         """Cleanly disconnect: publish 'offline' retained for each line, then stop."""
@@ -107,7 +137,13 @@ class SmartFactoryPublisher:
           - Log "Connection refused: <rc>" at ERROR level on failure
         """
         # TODO: implement this callback
-        pass
+        # pass
+
+        if rc == 0:
+            log.info(f"Connected (rc={rc})")
+        else:
+            log.error(f"Connection refused: {rc}")
+
 
     def on_publish(self, client, userdata, mid: int) -> None:
         """
@@ -115,7 +151,9 @@ class SmartFactoryPublisher:
           - Log "PUBACK received for mid=<mid>" at DEBUG level
         """
         # TODO: implement this callback
-        pass
+        # pass
+
+        log.debug(f"PUBACK received for mid={mid}")
 
     # ── Sensor Simulation ──────────────────────────────────────────────────────
 
@@ -141,7 +179,9 @@ class SmartFactoryPublisher:
           Example: factory/line1/temperature
         """
         # TODO: implement this method
-        raise NotImplementedError
+        # raise NotImplementedError
+
+        return f"factory/{line}/{sensor}"
 
     # ── Publishing ─────────────────────────────────────────────────────────────
 
@@ -155,7 +195,23 @@ class SmartFactoryPublisher:
           - Return the SensorReading for testing purposes
         """
         # TODO: implement this method
-        raise NotImplementedError
+        # raise NotImplementedError
+
+        reading = self._simulate_reading(line, sensor)
+
+        payload = json.dumps(asdict(reading))
+
+        qos = SENSORS[sensor]["qos"]
+
+        topic = self._topic(line, sensor)
+
+        self._client.publish(topic, payload, qos=qos)
+
+        log.info(
+            f"[{line}/{sensor}] value={reading.value} {reading.unit}  QoS={qos}  seq={reading.seq}"
+        )
+
+        return reading
 
     # ── Main Loop ──────────────────────────────────────────────────────────────
 

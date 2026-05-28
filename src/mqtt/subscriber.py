@@ -58,7 +58,16 @@ class SmartFactorySubscriber:
           Log any connection failure at ERROR level.
         """
         # TODO: implement this callback
-        pass
+        # pass
+
+        if rc == 0:
+            log.info("Connected to broker")
+
+            client.subscribe(TOPIC_ALL, qos=1)
+            client.subscribe(TOPIC_TEMP, qos=2)
+
+        else:
+            log.error(f"Connection failed with rc={rc}")
 
     # ── Message Handling ───────────────────────────────────────────────────────
 
@@ -72,7 +81,26 @@ class SmartFactorySubscriber:
           - Every SUMMARY_INTERVAL seconds, call _print_summary
         """
         # TODO: implement this callback
-        pass
+        # pass
+
+        self._msg_counts[msg.topic] += 1
+
+        try:
+            payload = json.loads(msg.payload.decode())
+        except Exception:
+            payload = msg.payload.decode()
+
+        self._print_message(msg, payload)
+
+        if msg.topic.endswith("/temperature"):
+            self._check_temperature_alert(msg.topic, payload)
+
+        current_time = time.time()
+
+        if current_time - self._last_summary >= SUMMARY_INTERVAL:
+            self._print_summary()
+            self._last_summary = current_time
+
 
     def _print_message(self, msg: mqtt.MQTTMessage, payload: Any) -> None:
         """
@@ -82,7 +110,21 @@ class SmartFactorySubscriber:
           - Otherwise show the raw payload
         """
         # TODO: implement this method
-        pass
+        # pass
+
+        timestamp = datetime.now().strftime("%H:%M:%S")
+
+        if isinstance(payload, dict) and "value" in payload:
+            value = payload["value"]
+            unit = payload.get("unit", "")
+            display = f"{value} {unit}".strip()
+        else:
+            display = payload
+
+        print(
+            f"[{timestamp}] {msg.topic}  "
+            f"val={display}  QoS={msg.qos}  retain={msg.retain}"
+        )
 
     def _check_temperature_alert(self, topic: str, payload: Any) -> None:
         """
@@ -97,7 +139,29 @@ class SmartFactorySubscriber:
                   ╚══════════════════════════════════════╝
         """
         # TODO: implement this method
-        pass
+        # pass
+
+        if (
+            isinstance(payload, dict)
+            and payload.get("value", 0) > CRITICAL_TEMP
+        ):
+
+            self._alerts_fired += 1
+
+            timestamp = payload.get(
+                "timestamp",
+                datetime.now(timezone.utc).isoformat()
+            )
+
+            print("╔══════════════════════════════════════╗")
+            print(f"║  ⚠ CRITICAL ALERT — {topic}")
+            print(
+                f"║  Temperature: {payload['value']}°C  "
+                f"(threshold: {CRITICAL_TEMP}°C)"
+            )
+            print(f"║  Time: {timestamp}")
+            print("╚══════════════════════════════════════╝")
+
 
     def _print_summary(self) -> None:
         """
@@ -110,7 +174,22 @@ class SmartFactorySubscriber:
             ─────────────────────────────────────────
         """
         # TODO: implement this method
-        pass
+        # pass
+
+        print("── Message Summary ──────────────────────")
+
+        total = 0
+
+        for topic, count in self._msg_counts.items():
+            print(f"{topic:<50}  {count:>6} msgs")
+            total += count
+
+        print(
+            f"Total: {total} messages  |  "
+            f"Alerts fired: {self._alerts_fired}"
+        )
+
+        print("─────────────────────────────────────────")
 
     # ── Run ────────────────────────────────────────────────────────────────────
 

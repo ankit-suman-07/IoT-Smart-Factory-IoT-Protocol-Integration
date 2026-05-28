@@ -12,7 +12,7 @@ echo ""
 echo "[1/4] Installing Python dependencies..."
 pip install --quiet \
     paho-mqtt>=1.6.1 \
-    aiocoap[all]>=0.4.7 \
+    aiocoap>=0.4.7 \
     pika>=1.3.2 \
     influxdb-client>=1.38.0 \
     pytest>=7.4.0 \
@@ -69,7 +69,8 @@ echo "      __init__.py files created."
 echo ""
 echo "[4/4] Running sanity checks..."
 python -c "import paho.mqtt.client; print('      paho-mqtt:', paho.mqtt.client.__file__.split('site-packages/')[-1])"
-python -c "import aiocoap; print('      aiocoap:  ', aiocoap.__version__)"
+# python -c "import aiocoap; print('      aiocoap:  ', aiocoap.__version__)"
+python -c "import aiocoap; print('      aiocoap: imported successfully')"
 python -c "import pika; print('      pika:     ', pika.__version__)"
 
 echo ""
